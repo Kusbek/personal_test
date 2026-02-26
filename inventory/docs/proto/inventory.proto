@@ -1,0 +1,62 @@
+syntax = "proto3";
+
+package inventory;
+
+option go_package = "inventory/pb/inventory";
+
+service InventoryService {
+    rpc ReserveStock(ReserveStockRequest) returns (ReserveStockResponse);
+    rpc ReleaseStock(ReleaseStockRequest) returns (ReleaseStockResponse);
+    rpc GetStock(GetStockRequest)         returns (GetStockResponse);
+}
+
+enum InventoryStatus {
+    INVENTORY_STATUS_AVAILABLE    = 0;
+    INVENTORY_STATUS_RESERVED     = 1;
+    INVENTORY_STATUS_OUT_OF_STOCK = 2;
+}
+
+message StockItem {
+    int64           item_id   = 1;
+    int32           quantity  = 2;
+    int32           reserved  = 3;
+    InventoryStatus status    = 4;
+}
+
+message StockItemRequest {
+    int64 item_id  = 1;
+    int32 quantity = 2;
+}
+
+message ReserveStockRequest {
+    int64                    order_id = 1;
+    repeated StockItemRequest items   = 2;
+}
+
+message ReserveStockResponse {
+    int64           order_id = 1;
+    InventoryStatus status   = 2;
+    string          message  = 3;
+}
+
+message ReleaseStockRequest {
+    int64                    order_id = 1;
+    repeated StockItemRequest items   = 2;
+}
+
+message ReleaseStockResponse {
+    int64           order_id = 1;
+    InventoryStatus status   = 2;
+    string          message  = 3;
+}
+
+message GetStockRequest {
+    int64 item_id = 1;
+}
+
+message GetStockResponse {
+    int64           item_id   = 1;
+    int32           quantity  = 2;
+    int32           reserved  = 3;
+    InventoryStatus status    = 4;
+}

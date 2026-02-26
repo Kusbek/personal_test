@@ -1,0 +1,26 @@
+{
+	"version": "0.2.0",
+	"configurations": [
+	  {
+		"name": "run",
+		"type": "go",
+		"request": "launch",
+		"mode": "auto",
+		"program": "./cmd/server",
+		"env": {
+			"TZ" :"UTC",
+            "APP_NAME": "orders",
+            "APP_ENV": "development",
+            "APP_DEBUG": "true",
+            "APP_PORT": "9090",
+
+			"DB_READ_DSN": "host=localhost user=postgres password=postgres dbname=orders port=5432 sslmode=disable TimeZone=UTC",
+			"DB_WRITE_DSN": "host=localhost user=postgres password=postgres dbname=orders port=5432 sslmode=disable TimeZone=UTC",
+			"PAYMENT_SERVICE_ADDRESS": "localhost:9091",
+			"INVENTORY_SERVICE_ADDRESS": "localhost:9092",
+            "TEMPORAL_HOST": "localhost:7233",
+            "TEMPORAL_NAMESPACE": "default"
+		},
+	  }
+	]
+  }

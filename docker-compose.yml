@@ -1,0 +1,204 @@
+version: "3.5"
+services:
+  postgres:
+    container_name: postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    image: postgres:latest
+    networks:
+      - internal-network
+    ports:
+      - 5432:5432
+    volumes:
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  migrate-orders:
+    container_name: migrate-orders
+    build:
+      context: .
+      dockerfile: Dockerfile.migrate
+    command: ["-dir", "/migrations", "postgres", "host=postgres user=postgres password=postgres dbname=orders port=5432 sslmode=disable TimeZone=UTC", "up"]
+    volumes:
+      - ./orders/migrations:/migrations
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - internal-network
+    restart: on-failure
+
+  migrate-payment:
+    container_name: migrate-payment
+    build:
+      context: .
+      dockerfile: Dockerfile.migrate
+    command: ["-dir", "/migrations", "postgres", "host=postgres user=postgres password=postgres dbname=payments port=5432 sslmode=disable TimeZone=UTC", "up"]
+    volumes:
+      - ./payment/db/migrations:/migrations
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - internal-network
+    restart: on-failure
+
+  migrate-inventory:
+    container_name: migrate-inventory
+    build:
+      context: .
+      dockerfile: Dockerfile.migrate
+    command: ["-dir", "/migrations", "postgres", "host=postgres user=postgres password=postgres dbname=inventory port=5432 sslmode=disable TimeZone=UTC", "up"]
+    volumes:
+      - ./inventory/db/migrations:/migrations
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - internal-network
+    restart: on-failure
+
+  payment:
+    container_name: payment
+    build:
+      context: ./payment
+      dockerfile: Dockerfile
+    environment:
+      TZ: UTC
+      APP_NAME: payment
+      APP_ENV: development
+      APP_DEBUG: "true"
+      APP_PORT: "9091"
+      DB_READ_DSN: "host=postgres user=postgres password=postgres dbname=payments port=5432 sslmode=disable TimeZone=UTC"
+      DB_WRITE_DSN: "host=postgres user=postgres password=postgres dbname=payments port=5432 sslmode=disable TimeZone=UTC"
+    ports:
+      - 9091:9091
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate-payment:
+        condition: service_completed_successfully
+    networks:
+      - internal-network
+
+  inventory:
+    container_name: inventory
+    build:
+      context: ./inventory
+      dockerfile: Dockerfile
+    environment:
+      TZ: UTC
+      APP_NAME: inventory
+      APP_ENV: development
+      APP_DEBUG: "true"
+      APP_PORT: "9092"
+      DB_READ_DSN: "host=postgres user=postgres password=postgres dbname=inventory port=5432 sslmode=disable TimeZone=UTC"
+      DB_WRITE_DSN: "host=postgres user=postgres password=postgres dbname=inventory port=5432 sslmode=disable TimeZone=UTC"
+    ports:
+      - 9092:9092
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate-inventory:
+        condition: service_completed_successfully
+    networks:
+      - internal-network
+
+  orders:
+    container_name: orders
+    build:
+      context: ./orders
+      dockerfile: Dockerfile
+    environment:
+      TZ: UTC
+      APP_NAME: orders
+      APP_ENV: development
+      APP_DEBUG: "true"
+      APP_PORT: "9090"
+      DB_READ_DSN: "host=postgres user=postgres password=postgres dbname=orders port=5432 sslmode=disable TimeZone=UTC"
+      DB_WRITE_DSN: "host=postgres user=postgres password=postgres dbname=orders port=5432 sslmode=disable TimeZone=UTC"
+      PAYMENT_SERVICE_ADDRESS: "payment:9091"
+      INVENTORY_SERVICE_ADDRESS: "inventory:9092"
+      TEMPORAL_HOST: "temporal:7233"
+      TEMPORAL_NAMESPACE: "default"
+    ports:
+      - 9090:9090
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate-orders:
+        condition: service_completed_successfully
+      temporal:
+        condition: service_started
+      payment:
+        condition: service_started
+      inventory:
+        condition: service_started
+    networks:
+      - internal-network
+
+  postgresql:
+    container_name: temporal-postgresql
+    environment:
+      POSTGRES_PASSWORD: temporal
+      POSTGRES_USER: temporal
+    image: postgres:latest
+    networks:
+      - internal-network
+    ports:
+      - 5433:5432
+    volumes:
+      - /var/lib/postgresql/data
+  temporal:
+    container_name: temporal
+    depends_on:
+      - postgresql
+    environment:
+      - DB=postgres12
+      - DB_PORT=5432
+      - POSTGRES_USER=temporal
+      - POSTGRES_PWD=temporal
+      - POSTGRES_SEEDS=postgresql
+      - DYNAMIC_CONFIG_FILE_PATH=config/dynamicconfig/development-sql.yaml
+      - TEMPORAL_ADDRESS=temporal:7233
+      - TEMPORAL_CLI_ADDRESS=temporal:7233
+    image: temporalio/auto-setup:latest
+    networks:
+      - internal-network
+    ports:
+      - 7233:7233
+    volumes:
+      - ./dynamicconfig:/etc/temporal/config/dynamicconfig
+  temporal-admin-tools:
+    container_name: temporal-admin-tools
+    depends_on:
+      - temporal
+    environment:
+      - TEMPORAL_ADDRESS=temporal:7233
+      - TEMPORAL_CLI_ADDRESS=temporal:7233
+    image: temporalio/admin-tools:latest
+    networks:
+      - internal-network
+    stdin_open: true
+    tty: true
+  temporal-ui:
+    container_name: temporal-ui
+    depends_on:
+      - temporal
+    environment:
+      - TEMPORAL_ADDRESS=temporal:7233
+      - TEMPORAL_CORS_ORIGINS=http://localhost:3000
+    image: temporalio/ui:latest
+    networks:
+      - internal-network
+    ports:
+      - 8080:8080
+networks:
+  internal-network:
+    driver: bridge
+    name: internal-network

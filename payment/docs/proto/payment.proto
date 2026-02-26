@@ -1,0 +1,72 @@
+syntax = "proto3";
+
+package payment;
+
+option go_package = "payment/pb/payment";
+
+service PaymentService {
+    rpc ProcessPayment(ProcessPaymentRequest) returns (ProcessPaymentResponse);
+    rpc RefundPayment(RefundPaymentRequest) returns (RefundPaymentResponse);
+    rpc GetPayment(GetPaymentRequest) returns (GetPaymentResponse);
+}
+
+enum PaymentStatus {
+    PAYMENT_STATUS_SUCCEEDED = 0;
+    PAYMENT_STATUS_FAILED    = 1;
+    PAYMENT_STATUS_REFUNDED  = 2;
+}
+
+message Money {
+    double amount   = 1;
+    string currency = 2;
+}
+
+message Transaction {
+    int64         id         = 1;
+    int64         payment_id = 2;
+    string        type       = 3;
+    Money         amount     = 4;
+    PaymentStatus status     = 5;
+    int64         created_at = 6;
+}
+
+message ProcessPaymentRequest {
+    int64  order_id    = 1;
+    string customer_id = 2;
+    Money  amount      = 3;
+}
+
+message ProcessPaymentResponse {
+    int64             payment_id   = 1;
+    int64             order_id     = 2;
+    PaymentStatus     status       = 3;
+    string            message      = 4;
+    repeated Transaction transactions = 5;
+}
+
+message RefundPaymentRequest {
+    int64 payment_id = 1;
+    int64 order_id   = 2;
+    Money amount     = 3;
+}
+
+message RefundPaymentResponse {
+    int64             payment_id      = 1;
+    int64             order_id        = 2;
+    PaymentStatus     status          = 3;
+    string            message         = 4;
+    repeated Transaction transactions = 5;
+}
+
+message GetPaymentRequest {
+    int64 payment_id = 1;
+}
+
+message GetPaymentResponse {
+    int64             payment_id      = 1;
+    int64             order_id        = 2;
+    string            customer_id     = 3;
+    Money             amount          = 4;
+    PaymentStatus     status          = 5;
+    repeated Transaction transactions = 6;
+}

@@ -1,0 +1,52 @@
+syntax = "proto3";
+
+package orders;
+
+option go_package = "orders/pb/orders";
+
+service OrderService {
+    rpc CreateOrder(CreateOrderRequest) returns (CreateOrderResponse);
+    rpc GetOrder(GetOrderRequest) returns (GetOrderResponse);
+}
+
+enum OrderStatus {
+    ORDER_STATUS_PENDING      = 0; 
+    ORDER_STATUS_CONFIRMED    = 1; 
+    ORDER_STATUS_FAILED       = 2; 
+    ORDER_STATUS_COMPENSATING = 3;
+}
+
+message Money {
+    double amount   = 1;
+    string currency = 2;
+}
+
+message OrderItem {
+    int64  item_id  = 1;
+    int32  quantity = 2;
+    Money  price    = 3;
+}
+
+message CreateOrderRequest {
+    string            customer_id = 1;
+    repeated OrderItem items      = 2;
+}
+
+message CreateOrderResponse {
+    int64       order_id = 1;
+    OrderStatus status   = 2;
+    string      message  = 3;
+}
+
+message GetOrderRequest {
+    int64 order_id = 1;
+}
+
+message GetOrderResponse {
+    int64              order_id     = 1;
+    string             customer_id  = 2;
+    repeated OrderItem items        = 3;
+    OrderStatus        status       = 4;
+    Money              total =  5;
+    string             message      = 6;
+}

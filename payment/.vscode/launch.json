@@ -1,0 +1,22 @@
+{
+	"version": "0.2.0",
+	"configurations": [
+	  {
+		"name": "run",
+		"type": "go",
+		"request": "launch",
+		"mode": "auto",
+		"program": "./cmd/server",
+		"env": {
+			"TZ" :"UTC",
+            "APP_NAME": "payment",
+            "APP_ENV": "development",
+            "APP_DEBUG": "true",
+            "APP_PORT": "9091",
+
+			"DB_READ_DSN": "host=localhost user=postgres password=postgres dbname=payments port=5432 sslmode=disable TimeZone=UTC",
+			"DB_WRITE_DSN": "host=localhost user=postgres password=postgres dbname=payments port=5432 sslmode=disable TimeZone=UTC",
+		},
+	  }
+	]
+  }
