@@ -10,6 +10,8 @@ down:
 build:
 	docker-compose build
 
+install-deps:
+	brew install ghz
 
 load-test:
 	ghz \
